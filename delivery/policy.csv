@@ -1,0 +1,9 @@
+segment,last_supported,method,reference,through_day,scenario_only,unavailable_reason
+segment_aurora,180,increment,A,240,A factor / flat bridge / C slope / A projected increment (primary extension) / A projected factor,No supported reference past D240 and no validated 120-day continuation
+segment_borealis,150,none,,150,Signed and joined Hold,One user reverses the anchor sign and A increment trails Hold
+segment_cobalt,150,none,,150,Signed and joined Hold,Sign reversal and no supported reference beyond D60
+segment_dune,210,increment,A,360,A factor / local recent four,
+segment_ember,,none,,,A and B direct,No supported local anchor and reference levels diverge
+segment_fjord,,none,,,B direct,Unstable local values and unverified terminal jump in the only reference
+segment_grove,,none,,,,Neither local nor external observations meet support
+segment_harbor,,none,,,B direct through D270,All observed means can flip sign and no supported reference beyond D270
