@@ -1,5 +1,7 @@
 # Market C | Estimating cumulative value through D360
 
+[![Public verification](https://github.com/lai3eric/market-ltv-estimation/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/lai3eric/market-ltv-estimation/actions/workflows/verification.yml)
+
 Market C launched recently, so few users have reached day 360. How far can we reliably estimate cumulative Value to Date (VTD) per user for each of its eight acquisition segments? We compare Market C’s user-level observations with segment curves from two established markets, A and B.
 
 **Only dune has a recommended day-360 estimate, at 44.38 per user.** Aurora reaches day 240. For borealis and cobalt, keep the observed losses through day 150. The four smaller segments lack a reliable starting value.
@@ -55,6 +57,8 @@ For full verification and reproduction, place both supplied files beside this RE
 <a id="verification"></a>
 
 ### 2. Verify the published results
+
+On pull requests to `main` and pushes to `main`, [GitHub Actions](.github/workflows/verification.yml) runs the six public tests and checks all three notebooks for valid structure, execution counts and saved errors. The badge reflects these checks. The other eight tests require the supplied extracts to rebuild the curves.
 
 Run the [pytest suite](tests/test_verification.py) **before running the notebook** so it checks the CSVs exactly as published.
 
