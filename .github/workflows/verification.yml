@@ -1,0 +1,49 @@
+name: Public verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Published tables and notebook structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+          python-version: "3.12"
+          enable-cache: false
+      - name: Install locked dependencies
+        run: uv sync --locked --group dev
+      - name: Test public data rules and CSV consistency
+        run: uv run --locked pytest -v
+      - name: Validate the three saved notebooks without private data
+        run: |
+          uv run --locked python - <<'PY'
+          from pathlib import Path
+          import nbformat
+
+          for name in ("market_c", "population", "validation"):
+              path = Path("delivery") / f"{name}.ipynb"
+              book = nbformat.read(path, as_version=nbformat.NO_CONVERT)
+              nbformat.validate(book)
+              code = [cell for cell in book.cells if cell.cell_type == "code"]
+              if not code or any(cell.execution_count is None for cell in code):
+                  raise ValueError(f"{path} has missing or unexecuted code cells")
+              if any(out.output_type == "error" for cell in code for out in cell.outputs):
+                  raise ValueError(f"{path} contains a saved execution error")
+              print(f"{path} passed ({len(code)} executed code cells)")
+          PY

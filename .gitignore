@@ -31,3 +31,8 @@
 !/delivery/results/extended_plan_B.csv
 !/delivery/results/recommended_vtd.png
 !/delivery/results/method_comparison.png
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/verification.yml
