@@ -1,0 +1,33 @@
+# Public submission allowlist. Keep supplied extracts, assignment materials,
+# research notes, raw prompts and local environments outside the repository.
+/*
+!/.gitignore
+!/.python-version
+!/README.md
+!/pyproject.toml
+!/uv.lock
+!/tests/
+/tests/*
+!/tests/test_verification.py
+!/delivery/
+/delivery/*
+!/delivery/market_c.ipynb
+!/delivery/population.ipynb
+!/delivery/validation.ipynb
+!/delivery/summary.md
+!/delivery/prompts.md
+!/delivery/curves.py
+!/delivery/evidence.py
+!/delivery/policy.csv
+!/delivery/results/
+/delivery/results/*
+!/delivery/results/comparison.csv
+!/delivery/results/baseline_vtd.csv
+!/delivery/results/recommended_vtd.csv
+!/delivery/results/planning_vtd.csv
+!/delivery/results/extended_ember_A.csv
+!/delivery/results/extended_ember_B.csv
+!/delivery/results/extended_plan_A.csv
+!/delivery/results/extended_plan_B.csv
+!/delivery/results/recommended_vtd.png
+!/delivery/results/method_comparison.png

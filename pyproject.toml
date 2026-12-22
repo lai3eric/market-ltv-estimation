@@ -1,0 +1,33 @@
+[project]
+name = "market-ltv-estimation"
+version = "0.1.0"
+description = "Estimate and validate cumulative value per user through D360 for eight Market C acquisition segments."
+readme = "README.md"
+authors = [{ name = "Tzu Hsuan Lai" }]
+requires-python = ">=3.12"
+dependencies = [
+    "ipython>=9.19.1",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "scipy>=1.18.1",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.7.0",
+    "nbconvert>=7.18.0",
+    "pytest>=9.2.0",
+]
+# Optional SQL cross-checks used only in the original exploratory work.
+research = ["duckdb>=2.0.1"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["delivery"]
+addopts = "-ra"
