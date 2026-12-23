@@ -6,7 +6,7 @@ Market C launched recently, so few users have reached day 360. How far can we re
 
 **Only dune has a recommended day-360 estimate, at 44.38 per user.** Aurora reaches day 240. For borealis and cobalt, keep the observed losses through day 150. The four smaller segments lack a reliable starting value.
 
-[Read the decision summary](delivery/summary.md) · [Open the analysis](delivery/market_c.ipynb) · [View the recommended curves (CSV)](delivery/results/recommended_vtd.csv)
+[Read the decision summary](delivery/summary.md) · [Explore the dashboard](https://lai3eric.github.io/market-ltv-estimation/) · [Open the analysis](delivery/market_c.ipynb) · [View the recommended curves (CSV)](delivery/results/recommended_vtd.csv)
 
 ## Key findings
 
@@ -26,6 +26,14 @@ Market C launched recently, so few users have reached day 360. How far can we re
 | [Planning](delivery/market_c.ipynb#planning) | 50 or 116 | Unchanged | Applying a running maximum to V2 or V3 can hide losses. |
 
 No segment has 500 eligible users at D360. **Recheck dune at D240 first.** The 477 eligible users average 36.20 against a forecast of 44.17. Reassess once 500 users qualify.
+
+## Explore the results
+
+Use the [interactive dashboard](https://lai3eric.github.io/market-ltv-estimation/) to compare the three versions by segment and day, and see why each value is recommended, extended or withheld.
+
+[![Dashboard showing V2 for dune, with a forecast of 44.38 at D360 and its backtest error beside the V1 baseline.](docs/dashboard.png)](https://lai3eric.github.io/market-ltv-estimation/)
+
+The dashboard is a fixed copy of the published results. Rebuilding the notebooks does not update it.
 
 ## Reading guide
 
