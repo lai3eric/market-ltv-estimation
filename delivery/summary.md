@@ -27,7 +27,7 @@ I recommend the **evidence-based approach (V2)**. It preserves Market C’s obse
 
 **The 86 blanks indicate insufficient evidence. Never count them as zero.**
 
-[Worked examples](market_c.ipynb#recommended-matrix) · [Recommendation matrix (CSV)](results/recommended_vtd.csv)
+[Interactive dashboard](https://lai3eric.github.io/market-ltv-estimation/) · [Worked examples](market_c.ipynb#recommended-matrix) · [Recommendation matrix (CSV)](results/recommended_vtd.csv)
 
 ## Recommendations by segment
 
