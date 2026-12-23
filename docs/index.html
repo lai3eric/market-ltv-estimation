@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market C | VTD dashboard</title>
+<meta name="description" content="Compare three versions of Market C’s cumulative value per user across eight segments and 17 days.">
+<meta property="og:title" content="Market C | VTD dashboard">
+<meta property="og:description" content="Compare three versions of Market C’s cumulative value per user across eight segments and 17 days.">
+<meta property="og:image" content="https://lai3eric.github.io/market-ltv-estimation/dashboard.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232D578E'/%3E%3Cpath d='M5 16L10 11L13 13L19 7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/* Color identifies the version. Black marks the selected segment. Gray marks values outside the three versions. */
+:root {
+  color-scheme: light;
+  --page: #F1F3F4; --card: #FCFCFA; --soft: #E9EDEF;
+  --ink: #2B3338; --sub: #5C686F; --line: #DDE2E4; --axis: #B4BDC1; --external: #7C878D;
+  --v1: #B6627D; --v2: #2D578E; --v3: #848E36;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: var(--v2); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--v2); outline-offset: 2px; }
+.page { max-width: 1240px; margin: auto; padding: 22px 24px 28px; }
+.muted { color: var(--sub); font-size: 12px; }
+
+h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; margin: 0; }
+h2 > svg { color: var(--sub); }
+h3 { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin: 14px 0 4px; }
+.lead { margin: 0 0 16px; color: var(--sub); }
+.lead b { color: var(--ink); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+.panels { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 14px; margin-top: 14px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin-bottom: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--sub); margin-top: 10px; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.swatch { width: 13px; height: 13px; border-radius: 3px; flex: none; font: 10px/12px sans-serif; text-align: center; color: var(--ink); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.segment { background: var(--ink); color: var(--card); border-radius: 6px; padding: 1px 9px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 2px 11px 2px 3px; background: color-mix(in srgb, var(--c) 16%, var(--card)); font-weight: 600; white-space: nowrap; }
+.chip i { width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.help { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--axis); color: var(--sub); font-size: 11px; line-height: 14px; text-align: center; flex: none; }
+.help:hover { background: var(--soft); }
+
+/* Version cards */
+.versions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.version { position: relative; display: grid; grid-template-columns: 60px 1fr; gap: 4px 14px; align-items: center; align-content: start; text-align: left; transition: border-color .18s, box-shadow .18s, transform .18s; }
+.version:hover { transform: translateY(-2px); border-color: var(--c); }
+.version:active { transform: none; }
+.version[aria-pressed=true] { border-color: var(--c); box-shadow: 0 0 0 2px var(--c); }
+.version .name { display: block; font-size: 16px; font-weight: 600; }
+.version .count { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.version .points { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; font-size: 13px; }
+.version .points span { display: flex; align-items: center; gap: 5px; }
+.version .points svg { color: var(--sub); flex: none; }
+.version .viewing { position: absolute; right: 12px; top: 10px; font-size: 11px; font-weight: 600; padding: 1px 9px; border-radius: 99px; background: color-mix(in srgb, var(--c) 18%, var(--card)); opacity: 0; transition: opacity .18s; }
+.version[aria-pressed=true] .viewing { opacity: 1; }
+
+/* Basis map */
+.row { position: relative; display: grid; grid-template-columns: 78px repeat(17, minmax(0, 1fr)); gap: 3px; margin: 2px 0; padding: 2px 0; border-radius: 6px; transition: background .15s; }
+.row > span { font-size: 11px; color: var(--sub); text-align: center; }
+.row > span:first-child { text-align: left; padding-left: 8px; }
+.row.hovered { background: var(--soft); }
+.row.selected { background: var(--soft); box-shadow: 0 0 0 2px var(--ink); }
+.row.selected::after { content: ""; position: absolute; right: -13px; top: 50%; border: 7px solid transparent; border-left: 9px solid var(--ink); border-right: 0; transform: translateY(-50%); }
+.row-name { height: 28px; padding: 0 8px; border-radius: 5px; text-align: left; font-size: 13px; }
+.row-name[aria-pressed=true] { background: var(--ink); color: var(--card); font-weight: 600; }
+.cell { height: 28px; min-width: 0; border-radius: 5px; font-size: 12px; transition: background .25s, transform .12s; }
+.cell:hover { transform: scale(1.1); }
+.cell.selected { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+/* Floating details */
+#tip { position: absolute; z-index: 9; width: 286px; padding: 10px 12px; font-size: 12px; background: var(--card); border: 1px solid var(--axis); border-radius: 10px; box-shadow: 0 6px 18px rgb(30 40 50 / .13); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity .14s, transform .14s; }
+#tip.shown { opacity: 1; transform: none; }
+#tip.pinned { pointer-events: auto; }
+#tip::after { content: ""; position: absolute; left: var(--arrow, 50%); bottom: -5.5px; width: 9px; height: 9px; background: var(--card); border: solid var(--axis); border-width: 0 1px 1px 0; transform: translateX(-50%) rotate(45deg); }
+#tip.below::after { bottom: auto; top: -5.5px; border-width: 1px 0 0 1px; }
+#tip.value { width: 290px; padding: 0; border: 2px solid var(--c); }
+#tip.value::after { width: 11px; height: 11px; bottom: -7px; border-color: var(--c); border-width: 0 2px 2px 0; }
+#tip.value.below::after { bottom: auto; top: -7px; border-width: 2px 0 0 2px; background: var(--c); }
+#tip .title { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px 7px 9px; font-weight: 600; background: color-mix(in srgb, var(--c) 16%, var(--card)); border-top: 5px solid var(--c); border-radius: 7px 7px 0 0; }
+#tip .title .chip { background: none; padding: 0; font-size: 14px; }
+#tip .main { padding: 8px 12px 9px; }
+#tip .main b { display: block; font-size: 24px; line-height: 1.25; font-weight: 600; font-variant-numeric: tabular-nums; }
+#tip .others, #tip .users { border-top: 1px solid var(--line); padding: 6px 12px; color: var(--sub); }
+#tip .others div { display: flex; justify-content: space-between; }
+
+/* Decision */
+.reason { display: flex; gap: 10px; border-radius: 10px; padding: 11px 13px; transition: background .25s; }
+.reason svg { flex: none; margin-top: 2px; }
+.reason b { display: block; }
+.error { display: grid; grid-template-columns: 128px 1fr; gap: 10px; align-items: center; margin: 7px 0; font-size: 13px; color: var(--sub); }
+.error.current { font-weight: 600; color: var(--ink); }
+.error > span:last-child { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+.bar { height: 18px; border-radius: 0 4px 4px 0; transition: width .45s cubic-bezier(.2, .8, .2, 1); }
+.progress { height: 9px; border-radius: 9px; background: var(--soft); overflow: hidden; margin: 6px 0 4px; }
+.progress i { display: block; height: 100%; border-radius: 9px; background: var(--sub); transition: width .45s; }
+
+/* Curves */
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggles button { display: flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--line); border-radius: 99px; padding: 4px 11px; transition: .15s; }
+.toggles button:hover { border-color: var(--sub); }
+.toggles button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+#lane { position: relative; height: 58px; }
+#readout { position: absolute; top: 0; display: flex; padding: 6px 4px; border-radius: 10px; background: var(--soft); font-size: 12px; white-space: nowrap; transition: left .1s; }
+#readout div { padding: 0 11px; border-left: 1px solid var(--axis); }
+#readout div:first-child { border: 0; }
+#readout b { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#chart { height: 286px; }
+#chart svg { display: block; }
+#hit { cursor: crosshair; touch-action: pan-y; }
+.fade { animation: fade .35s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+
+/* D360 comparison */
+.gap { display: grid; grid-template-columns: 78px minmax(0, 1fr) 56px; gap: 8px; align-items: center; width: 100%; height: 60px; margin: 3px 0; padding: 0 10px; border-radius: 8px; text-align: left; font-size: 13px; transition: background .15s; }
+.gap:hover { background: var(--soft); }
+.gap[aria-pressed=true] { background: var(--soft); box-shadow: 0 0 0 2px var(--ink); }
+.gap[aria-pressed=true] .gap-name { font-weight: 600; }
+.gap span span { display: block; }
+.gap svg { overflow: visible; }
+.gap > b { text-align: right; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gap > b span { display: block; font-weight: 400; }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; margin-top: 16px; font-size: 12px; color: var(--sub); }
+footer nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+@media (max-width: 900px) {
+  .page { padding: 14px; }
+  .card { padding: 14px 12px; }
+  .panels, .versions { grid-template-columns: minmax(0, 1fr); }
+  .row { grid-template-columns: 62px repeat(17, minmax(0, 1fr)); gap: 2px; }
+  .row.selected::after { display: none; }
+  .row-name { padding: 0 5px; font-size: 12px; }
+}
+@media (max-width: 620px) {
+  .row > span:nth-child(odd):not(:first-child) { visibility: hidden; }
+  #lane { height: auto; min-height: 58px; margin-bottom: 8px; }
+  #readout { position: static; flex-wrap: wrap; gap: 4px 0; }
+  #readout div { padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Market C | Value to Date (VTD) per user</h1>
+  <p class="lead">Use V2. It covers <b>50 of 136</b> segment–day positions, and only dune has a recommended D360 value, at <b>44.38</b> per user. Blanks mean the evidence is insufficient.</p>
+  <noscript><p>This page needs JavaScript. Read the <a href="https://github.com/lai3eric/market-ltv-estimation/blob/main/delivery/summary.md">decision summary</a> instead.</p></noscript>
+
+  <div class="versions" id="versions"></div>
+
+  <div class="panels">
+    <section class="card">
+      <div class="head"><h2 id="map-title"></h2><span class="muted">Hover for values. Click to pin.</span></div>
+      <div id="map"></div>
+      <div class="legend" id="map-legend"></div>
+    </section>
+
+    <section class="card">
+      <div class="head"><h2 id="decision-title"></h2></div>
+      <div class="reason" id="reason"></div>
+      <h3>Backtest error (MAE, shorter is better) <button class="help" data-help="Mean absolute error. The average gap between a forecast and the mean observed later.">?</button></h3>
+      <div id="errors"></div>
+      <div class="muted" id="errors-note"></div>
+      <h3 id="next-title"></h3>
+      <div class="progress"><i id="next-bar"></i></div>
+      <div class="muted" id="next-note"></div>
+    </section>
+
+    <section class="card">
+      <div class="head">
+        <h2 id="chart-title"></h2>
+        <div class="toggles">
+          <button id="toggle-range" aria-pressed="false"></button>
+          <button id="toggle-observed" aria-pressed="false"></button>
+        </div>
+      </div>
+      <div id="lane"><div id="readout" aria-live="polite" aria-atomic="true"></div></div>
+      <div id="chart"></div>
+      <div class="legend" id="chart-legend"></div>
+    </section>
+
+    <section class="card">
+      <div class="head" style="margin-bottom: 4px"><h2 id="gap-title"></h2></div>
+      <p class="muted" style="margin: 0 0 8px">A wider gap means the answer depends more on the version. V2 gives a value only for dune.</p>
+      <div id="gaps"></div>
+      <div class="muted" style="margin-top: 8px">The dashed line marks zero. Ember, fjord, grove and harbor have no Market C basis, so they are left out.</div>
+    </section>
+  </div>
+
+  <footer>
+    <span>Fixed copy of the published results. External references belong to Market A or B. Exclude them from Market C totals.</span>
+    <nav aria-label="Report">
+      <a href="https://github.com/lai3eric/market-ltv-estimation/blob/main/delivery/summary.md">Decision summary</a>
+      <a href="https://github.com/lai3eric/market-ltv-estimation/blob/main/delivery/market_c.ipynb">Main analysis</a>
+      <a href="https://github.com/lai3eric/market-ltv-estimation/blob/main/delivery/validation.ipynb">Validation</a>
+      <a href="https://github.com/lai3eric/market-ltv-estimation/blob/main/delivery/results/comparison.csv">All 136 decisions (CSV)</a>
+    </nav>
+  </footer>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script type="application/json" id="data">
+{
+  "aurora": {"users":[6188,6068,5769,5059,4374,3991,3623,2834,2016,1444,615,0,0,0,0,0,0],"v1":[2.5507,2.5507,3.8939,7.1498,7.8065,12.7974,15.5041,24.7451,31.9042,31.9042,31.9042,44.1308,50.1875,56.2442,62.301,68.3577,74.4144],"v2":[2.5507,2.0744,3.8939,7.1498,7.8065,12.7974,15.5041,24.7451,31.9042,27.4427,30.7108,36.1708,42.9808,null,null,null,null],"v3":[2.5507,2.0744,3.8939,7.1498,7.8065,12.7974,15.5041,24.7451,31.9042,27.4427,30.7108,36.1708,42.9808,42.9808,44.5708,47.1708,49.7608],"observed":[2.5507,2.0744,3.8939,7.1498,7.8065,12.7974,15.5041,24.7451,31.9042,27.4427,30.7108,null,null,null,null,null,null],"basis":"oooooooooooaammmm","range":[[2.3967,2.9714],[1.9173,2.8761],[3.6107,4.4397],[5.8411,7.9598],[5.6949,8.7281],[9.4507,13.7798],[11.8076,16.5606],[17.8641,25.5156],[22.2333,32.643],[19.5097,28.4713],[25.937,33.1867],[31.397,38.6467],[38.207,45.4567]],"external":{}},
+  "borealis": {"users":[5292,5021,4754,4199,3691,3387,3025,2507,1950,1080,496,373,69,0,0,0,0],"v1":[2.0129,3.4357,3.4357,4.4662,4.4662,4.4662,4.4662,4.4662,4.4662,4.4662,5.2647,5.5723,5.8799,6.1875,6.4951,6.8026,7.1102],"v2":[2.0129,3.4357,2.384,4.4662,4.3994,4.2966,-3.1227,-2.9983,-3.7184,-3.7294,null,null,null,null,null,null,null],"v3":[2.0129,3.4357,2.384,4.4662,4.3994,4.2966,-3.1227,-2.9983,-3.7184,-3.7294,-3.7294,-3.7294,-3.7294,-3.7294,-3.7294,-3.7294,-3.7294],"observed":[2.0129,3.4357,2.384,4.4662,4.3994,4.2966,-3.1227,-2.9983,-3.7184,-3.7294,-26.4078,-33.0607,210.2555,null,null,null,null],"basis":"oooooooooommmmmmm","range":[[1.898,2.2603],[3.2056,3.699],[2.0177,3.6503],[3.7213,4.8001],[3.3754,5.04],[2.8704,5.7229],[-5.0643,6.022],[-5.3412,8.0945],[-7.1999,10.627],[-12.9228,22.3538]],"external":{}},
+  "cobalt": {"users":[1679,1608,1544,1434,1352,1288,1225,1027,874,643,373,167,58,0,0,0,0],"v1":[5.1274,8.1294,9.6003,11.3002,12.4165,13.6846,14.0823,14.0823,14.0823,14.0823,17.6228,19.0906,20.5584,22.0261,23.4939,24.9617,26.4294],"v2":[5.1274,8.1294,9.6003,11.3002,12.4165,13.6846,14.0823,11.8131,-5.9835,-37.8484,null,null,null,null,null,null,null],"v3":[5.1274,8.1294,9.6003,11.3002,12.4165,13.6846,14.0823,11.8131,-5.9835,-37.8484,-37.8484,-37.8484,-37.8484,-37.8484,-37.8484,-37.8484,-37.8484],"observed":[5.1274,8.1294,9.6003,11.3002,12.4165,13.6846,14.0823,11.8131,-5.9835,-37.8484,1.8592,16.0214,-2.305,null,null,null,null],"basis":"oooooooooommmmmmm","range":[[4.2263,5.6601],[7.0317,8.6876],[8.2998,10.1826],[9.7369,11.9284],[10.7757,13.0836],[11.6713,14.3859],[12.2618,14.8366],[9.2032,15.1691],[-8.4746,4.7675],[-41.4356,7.2859]],"external":{}},
+  "dune": {"users":[912,904,902,891,889,884,876,863,834,766,700,643,477,217,213,183,116],"v1":[14.1134,16.1272,21.3725,21.3725,23.1404,24.3017,25.6631,28.0342,31.4005,32.8829,34.76,42.5471,44.4279,47.8447,51.2614,54.6782,58.0949],"v2":[14.1134,16.1272,21.3725,21.0162,23.1404,24.3017,25.6631,28.0342,31.4005,32.8829,34.76,42.5471,44.1671,44.1671,44.1671,44.1671,44.3771],"v3":[14.1134,16.1272,21.3725,21.0162,23.1404,24.3017,25.6631,28.0342,31.4005,32.8829,34.76,42.5471,44.1671,44.1671,44.1671,44.1671,44.3771],"observed":[14.1134,16.1272,21.3725,21.0162,23.1404,24.3017,25.6631,28.0342,31.4005,32.8829,34.76,42.5471,36.2031,34.1988,34.3215,39.4626,71.9257],"basis":"ooooooooooooaaaaa","range":[[10.8436,16.3793],[12.8306,18.4153],[18.0745,23.6716],[17.677,23.3433],[19.7961,25.4751],[20.9397,26.6509],[22.2719,28.0353],[24.5947,30.445],[27.8452,33.8992],[29.0136,35.6057],[30.1596,37.7426],[31.6934,45.8066],[33.3134,47.4266],[33.3134,47.4266],[33.3134,47.4266],[33.3134,47.4266],[33.5234,47.6366]],"external":{}},
+  "ember": {"users":[393,393,391,389,388,385,380,291,190,48,0,0,0,0,0,0,0],"v1":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"v2":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"v3":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"observed":[3.4317,2.9415,2.6665,0.5172,1.3139,4.3435,5.4101,-1.9425,-0.9982,18.6116,null,null,null,null,null,null,null],"basis":"-----------------","range":[],"external":{"A":[2.29,3.58,4.28,5.72,7.17,7.64,7.64,9.72,12.73,15.01,17.57,19.77,21.41,23.15,23.15,23.15,23.15],"B":[-0.27,1.5,1.79,2.81,3.23,4.6,6.06,8.44,11.02,15.17,17.3,17.3,18.67,22.65,25.71,30.16,31.38]}},
+  "fjord": {"users":[350,335,325,293,261,239,195,94,33,0,0,0,0,0,0,0,0],"v1":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"v2":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"v3":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"observed":[-0.0839,3.3455,2.988,11.032,8.7052,12.358,30.0967,5.9371,44.416,null,null,null,null,null,null,null,null],"basis":"-----------------","range":[],"external":{"B":[6.03,6.03,12.1,12.1,12.1,12.1,12.1,41.72,55.83,60.27,67.96,67.96,67.96,67.96,67.96,67.96,147.19]}},
+  "grove": {"users":[70,70,69,67,67,67,64,17,6,0,0,0,0,0,0,0,0],"v1":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"v2":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"v3":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"observed":[2.0063,3.1319,3.3527,3.3787,3.5345,3.9146,-1.2026,5.2975,5.9619,null,null,null,null,null,null,null,null],"basis":"-----------------","range":[],"external":{}},
+  "harbor": {"users":[19,19,18,18,17,16,15,12,12,11,9,8,5,5,5,5,5],"v1":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"v2":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"v3":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"observed":[-18.129,-9.4526,-6.8521,-4.1333,-7.7899,-20.342,-21.9165,-28.4687,-28.7604,-32.2402,-43.407,-43.8379,-71.1709,-71.1709,-71.1709,-71.1709,-71.1709],"basis":"-----------------","range":[],"external":{"B":[12.19,12.87,12.87,12.87,14.59,20.52,20.52,28.88,38.25,47.71,69.09,93.97,93.97,93.97,null,null,null]}}
+}
+</script>
+<script>
+const DAYS = [7, 14, 20, 30, 40, 50, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360];
+const LAST = DAYS.length - 1;
+const VERSIONS = ["v1", "v2", "v3"];
+// Per segment: users, v1, v2, v3, observed means, basis codes, omit-one range and external references.
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const SEGMENTS = Object.keys(DATA);
+const LOCAL = ["aurora", "borealis", "cobalt", "dune"];
+
+const ICONS = {
+  trend: '<path d="M3 17L9 11L13 14L21 5"/><path d="M15 5H21V11"/>',
+  shield: '<path d="M12 3L20 6V12C20 17 16 20 12 21C8 20 4 17 4 12V6Z"/><path d="M8.5 12L11 14.5L15.5 9.5"/>',
+  fork: '<path d="M4 12H10L20 5"/><path d="M10 12H20"/><path d="M10 12L20 19"/>',
+  flag: '<path d="M5 21V4H18L15 8.5L18 13H5"/>',
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20C5 16 8 14 12 14C16 14 19 16 19 20"/>',
+  ring: '<circle cx="12" cy="12" r="6"/>',
+  yes: '<path d="M5 12.5L10 17L19 7"/>',
+  no: '<path d="M6 6L18 18"/><path d="M18 6L6 18"/>',
+  warn: '<path d="M12 4L21 20H3Z"/><path d="M12 10V14"/><path d="M12 17V17.2"/>',
+  stop: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6L18 18"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7V12L15.5 14"/>',
+};
+
+const INFO = {
+  v1: { name: "V1 Baseline", note: "Production-style method", icon: "trend",
+    points: [["no", "Hides losses"], ["warn", "Higher backtest error"], ["yes", "Uses C data only"]] },
+  v2: { name: "V2 Recommendation", note: "Evidence-based", icon: "shield",
+    points: [["yes", "Keeps losses visible"], ["yes", "Lower error where it forecasts"], ["warn", "Lowest coverage"]] },
+  v3: { name: "V3 Scenarios", note: "Added assumptions", icon: "fork",
+    points: [["yes", "Keeps losses visible"], ["warn", "Extensions hard to validate"], ["no", "48 values not from C"]] },
+};
+
+const BASIS = {
+  o: ["C observed", "background: var(--c)"],
+  r: ["Raised to earlier peak", "background: var(--c)"],
+  a: ["Forecast", "background: color-mix(in srgb, var(--c) 50%, var(--card))"],
+  m: ["Scenario extension", "background: color-mix(in srgb, var(--c) 22%, var(--card))"],
+  x: ["External reference, not C", "border: 1.5px dashed var(--external)"],
+  "-": ["Blank", "background: var(--card); border: 1px solid color-mix(in srgb, var(--axis) 60%, var(--card))"],
+};
+const PEAK_HELP = "When a mean falls below an earlier peak, V1 reports the peak instead. The curve never declines, so losses disappear.";
+
+const V2_DECISIONS = {
+  aurora: ["clock", "Forecast through D240", "Adds Market A’s observed gains. A’s supported history also ends at D240."],
+  borealis: ["stop", "Stop at D150", "Omitting one user moves the mean from −3.73 to +22.35, so the starting value is too unstable."],
+  cobalt: ["stop", "Stop at D150", "Omitting one user moves the mean from −37.85 to +7.29. A’s supported history ends at D60 and B lacks this segment."],
+  dune: ["yes", "Forecast through D360 at 44.38", "Adding A’s gains had lower backtest error than adding B’s (2.55 vs 10.49). Only two comparisons spanned 150 days."],
+  ember: ["stop", "Withhold all days", "C has 393 users. A reaches 23.15 and B 31.38 at D360, and C cannot show which is closer."],
+  fjord: ["stop", "Withhold all days", "C has 361 users. B is the only reference, and it jumps from 67.96 to 147.19 in the final month."],
+  grove: ["stop", "Withhold all days", "C has 71 users. No market reaches 500."],
+  harbor: ["stop", "Withhold all days", "C has 19 users, and omitting one can reverse every mean. B’s supported history ends at D270."],
+};
+const V3_DECISIONS = {
+  aurora: ["fork", "Extend to D360 at 49.76", "Follows Market A’s projected gains after D240. No data can validate this stretch."],
+  borealis: ["fork", "Extend to D360 at −3.73", "Assumes no change after D150. One user still drives the starting value."],
+  cobalt: ["fork", "Extend to D360 at −37.85", "Assumes no change after D150. One user still drives the starting value."],
+  dune: ["yes", "Same as V2 at 44.38", "V2 already covers all 17 days."],
+  ember: ["warn", "External references only", "Shows Markets A and B without preferring either. These are not Market C estimates."],
+  fjord: ["warn", "External reference only", "Shows Market B. These are not Market C estimates."],
+  grove: ["stop", "Blank", "No market reaches 500 users."],
+  harbor: ["warn", "External reference through D270", "Shows Market B’s supported values. These are not Market C estimates."],
+};
+// Overall MAE from section V2.2 of market_c.ipynb.
+const ERRORS = {
+  aurora: { pairs: 15, v1: 8.67, v2: 7.60, note: { v3: "No data to test after D240" } },
+  borealis: { pairs: 10, v1: 12.26, v3: 3.42, note: { v2: "Withheld by design" } },
+  cobalt: { pairs: 10, v1: 39.10, v3: 24.33, note: { v2: "Withheld by design" } },
+  dune: { pairs: 21, v1: 12.15, v2: 2.55, note: { v3: "Same as V2" } },
+};
+const METHODS = { v1: "Linear trend", v2: "A increment", v3: "Signed hold" };
+
+const state = { version: "v2", segment: "dune", day: LAST, pinned: null, range: false, observed: false };
+
+const $ = (id) => document.getElementById(id);
+const all = (selector) => [...document.querySelectorAll(selector)];
+const icon = (name, size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+const number = (value, digits = 2) => (value < 0 ? "−" : "") + Math.abs(value).toFixed(digits);
+const chip = (version) => `<span class="chip" style="--c: var(--${version})"><i>${icon(INFO[version].icon, 13)}</i>${INFO[version].name}</span>`;
+const dot = (color) => `<i class="dot" style="background: var(--${color})"></i>`;
+const supported = (segment, i) => DATA[segment].users[i] >= 500;
+
+function external(segment, i) {
+  return Object.entries(DATA[segment].external).filter(([, values]) => values[i] !== null).map(([market, values]) => [market, values[i]]);
+}
+
+function basis(version, segment, i) {
+  const d = DATA[segment];
+  if (version === "v3" && external(segment, i).length) return "x";
+  if (d[version][i] === null) return "-";
+  if (version !== "v1") return d.basis[i];
+  if (!supported(segment, i)) return "a";
+  return d.v1[i] - d.observed[i] > 1e-5 ? "r" : "o";
+}
+
+function describe(version, segment, i) {
+  const kind = basis(version, segment, i);
+  if (kind === "-") return ["Blank", "Insufficient evidence"];
+  if (kind === "x") {
+    const refs = external(segment, i);
+    return [refs.map(([, value]) => number(value)).join(" / "), `Market ${refs.map(([market]) => market).join(" / ")}, not a C estimate`];
+  }
+  const text = kind === "r" ? `Observed ${number(DATA[segment].observed[i])}, raised to an earlier peak` : BASIS[kind][0];
+  return [number(DATA[segment][version][i]), text];
+}
+
+/* Floating details. A value box sits above its row, or below when space runs out, so it never covers that row. */
+const tip = $("tip");
+
+function place(html, anchor, row) {
+  tip.classList.toggle("value", Boolean(row));
+  tip.style.setProperty("--c", `var(--${state.version})`);
+  tip.innerHTML = html;
+  const a = anchor.getBoundingClientRect();
+  const r = (row || anchor).getBoundingClientRect();
+  const bounds = row ? row.closest("section").getBoundingClientRect() : { left: 8, right: document.documentElement.clientWidth - 8 };
+  const center = a.left + a.width / 2;
+  const left = Math.max(bounds.left, Math.min(bounds.right - tip.offsetWidth, center - tip.offsetWidth / 2));
+  const above = r.top - tip.offsetHeight - 9 >= 4;
+  tip.classList.toggle("below", !above);
+  tip.style.left = `${left + scrollX}px`;
+  tip.style.top = `${(above ? r.top - tip.offsetHeight - 9 : r.bottom + 9) + scrollY}px`;
+  tip.style.setProperty("--arrow", `${Math.max(14, Math.min(tip.offsetWidth - 14, center - left))}px`);
+  tip.classList.add("shown");
+}
+
+function valueBox(segment, i) {
+  const [value, text] = describe(state.version, segment, i);
+  const { users, observed } = DATA[segment];
+  const others = VERSIONS.filter((v) => v !== state.version)
+    .map((v) => `<div><span>${dot(v)}${v.toUpperCase()}</span><span>${describe(v, segment, i)[0]}</span></div>`).join("");
+  const count = users[i] ? `${users[i].toLocaleString("en-US")} users, ${supported(segment, i) ? "meets" : "below"} the 500-user threshold` : "No users have reached this day";
+  const low = users[i] && !supported(segment, i) ? `<br>Observed mean ${number(observed[i])}, too few users to rely on` : "";
+  return `<div class="title">${chip(state.version)}<span>${segment} · D${DAYS[i]}</span></div>
+    <div class="main"><b>${value}</b>${text}</div><div class="others">${others}</div><div class="users">${count}${low}</div>`;
+}
+
+function clearHover() { all(".row.hovered").forEach((row) => row.classList.remove("hovered")); }
+
+function showCell(cell) {
+  clearHover();
+  cell.parentNode.classList.add("hovered");
+  place(valueBox(cell.dataset.segment, Number(cell.dataset.day)), cell, cell.parentNode);
+}
+
+function leaveCell() {
+  if (state.pinned) showCell(state.pinned); else tip.classList.remove("shown");
+  clearHover();
+}
+
+function unpin() {
+  state.pinned = null;
+  tip.classList.remove("pinned", "shown");
+  clearHover();
+}
+
+function bindHelp() {
+  all(".help").forEach((button) => {
+    button.setAttribute("aria-label", button.dataset.help);
+    button.onmouseenter = button.onfocus = () => place(button.dataset.help, button);
+    button.onmouseleave = button.onblur = () => tip.classList.remove("shown");
+  });
+}
+
+/* Version cards */
+function buildVersions() {
+  $("versions").innerHTML = VERSIONS.map((version) => {
+    const info = INFO[version];
+    const count = SEGMENTS.reduce((sum, s) => sum + DAYS.filter((_, i) => basis(version, s, i) !== "-").length, 0);
+    const share = count / (SEGMENTS.length * DAYS.length);
+    return `<button class="card version" data-version="${version}" style="--c: var(--${version})">
+      <svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true">
+        <circle cx="30" cy="30" r="26" fill="none" stroke="var(--soft)" stroke-width="5"/>
+        <circle cx="30" cy="30" r="26" fill="none" stroke="var(--c)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${share * 163.4} 164" transform="rotate(-90 30 30)"/>
+        <g transform="translate(18 18)" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[info.icon]}</g>
+      </svg>
+      <span><span class="name">${info.name}</span><span class="count">${count}</span> <span class="muted">of 136 (${(share * 100).toFixed(1)}%) · ${info.note}</span></span>
+      <span class="viewing">Viewing</span>
+      <span class="points">${info.points.map(([mark, text]) => `<span>${icon(mark, 15)}${text}</span>`).join("")}</span>
+    </button>`;
+  }).join("");
+  all(".version").forEach((button) => {
+    button.onclick = () => { state.version = button.dataset.version; unpin(); render(); };
+  });
+}
+
+/* Basis map */
+let cells = [];
+
+function buildMap() {
+  $("map").innerHTML = `<div class="row"><span>Day</span>${DAYS.map((day) => `<span>${day}</span>`).join("")}</div>`
+    + SEGMENTS.map((s) => `<div class="row" data-row="${s}"><button class="row-name" data-segment="${s}">${s}</button>${DAYS.map((_, i) => `<button class="cell" data-segment="${s}" data-day="${i}"></button>`).join("")}</div>`).join("");
+  all(".row-name").forEach((button) => {
+    button.onclick = () => { state.segment = button.dataset.segment; unpin(); render(true); };
+  });
+  cells = all(".cell");
+  cells.forEach((cell, index) => {
+    cell.onmouseenter = cell.onfocus = () => showCell(cell);
+    cell.onmouseleave = cell.onblur = leaveCell;
+    cell.onclick = () => {
+      if (state.pinned === cell) return unpin();
+      const changed = state.segment !== cell.dataset.segment;
+      Object.assign(state, { segment: cell.dataset.segment, day: Number(cell.dataset.day), pinned: cell });
+      render(changed);
+      showCell(cell);
+      tip.classList.add("pinned");
+    };
+    cell.onkeydown = (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: DAYS.length, ArrowUp: -DAYS.length }[event.key];
+      if (step && cells[index + step]) { event.preventDefault(); cells[index + step].focus(); }
+    };
+  });
+}
+
+function renderMap() {
+  const counts = {};
+  cells.forEach((cell) => {
+    const segment = cell.dataset.segment, i = Number(cell.dataset.day);
+    const kind = basis(state.version, segment, i), selected = segment === state.segment && i === state.day;
+    counts[kind] = (counts[kind] || 0) + 1;
+    cell.style.cssText = BASIS[kind][1];
+    cell.textContent = kind === "r" ? "↑" : "";
+    cell.classList.toggle("selected", selected);
+    cell.tabIndex = selected ? 0 : -1;
+    cell.setAttribute("aria-label", `${segment} D${DAYS[i]}, ${describe(state.version, segment, i).join(", ")}`);
+  });
+  all("[data-row]").forEach((row) => {
+    const selected = row.dataset.row === state.segment;
+    row.classList.toggle("selected", selected);
+    row.firstChild.setAttribute("aria-pressed", selected);
+  });
+  $("map").style.setProperty("--c", `var(--${state.version})`);
+  $("map-title").innerHTML = `${chip(state.version)} Basis for each value`;
+  $("map-legend").style.setProperty("--c", `var(--${state.version})`);
+  $("map-legend").innerHTML = Object.keys(BASIS).filter((kind) => counts[kind]).map((kind) =>
+    `<span><i class="swatch" style="${BASIS[kind][1]}">${kind === "r" ? "↑" : ""}</i>${BASIS[kind][0]} ${counts[kind]}${kind === "r" ? ` <button class="help" data-help="${PEAK_HELP}">?</button>` : ""}</span>`).join("");
+}
+
+/* Decision */
+function decision(version, segment) {
+  if (version === "v2") return V2_DECISIONS[segment];
+  if (version === "v3") return V3_DECISIONS[segment];
+  const d = DATA[segment];
+  if (d.v1[LAST] === null) return ["stop", "No values", "Fewer than four days have 500 users, so V1 cannot fit a trend."];
+  const raised = DAYS.filter((_, i) => basis("v1", segment, i) === "r").length;
+  const flipped = DAYS.filter((_, i) => supported(segment, i) && d.observed[i] < 0 && d.v1[i] > 0);
+  const effect = flipped.length ? ` This turns the losses from D${flipped[0]} to D${flipped[flipped.length - 1]} positive.` : "";
+  return [flipped.length ? "warn" : "trend", `Extrapolate to D360 at ${number(d.v1[LAST])}`,
+    `Extends C’s own linear trend after raising ${raised} observed mean${raised === 1 ? "" : "s"} to an earlier peak.${effect}`];
+}
+
+function renderDecision() {
+  const { segment, version } = state, d = DATA[segment], e = ERRORS[segment];
+  const [mark, title, text] = decision(version, segment);
+  $("decision-title").innerHTML = `<span class="segment">${segment}</span>${chip(version)} Decision`;
+  $("reason").style.background = `color-mix(in srgb, var(--${version}) 13%, var(--card))`;
+  $("reason").innerHTML = `${icon(mark, 20)}<span><b>${title}</b>${text}</span>`;
+
+  if (e) {
+    const widest = Math.max(...VERSIONS.map((v) => e[v] || 0)) * 1.25;
+    $("errors").innerHTML = VERSIONS.map((v) => `<div class="error ${v === version ? "current" : ""}"><span>${v.toUpperCase()}${e[v] ? ` · ${METHODS[v]}` : ""}</span><span>${e[v]
+      ? `<i class="bar" data-width="${e[v] / widest * 100}" style="width: 0; background: var(--${v}); opacity: ${v === version ? 1 : .4}"></i>${e[v].toFixed(2)}` : e.note[v]}</span></div>`).join("");
+    $("errors").getBoundingClientRect();
+    all(".bar").forEach((bar) => { bar.style.width = `${bar.dataset.width}%`; });
+    $("errors-note").textContent = `The ${e.pairs} backtest pairs share users and target days. They compare methods and do not establish D360 accuracy.`;
+  } else {
+    $("errors").innerHTML = "";
+    $("errors-note").textContent = "No day has 500 users in Market C, so no backtest is possible.";
+  }
+
+  const next = d.users.findIndex((count) => count < 500), count = d.users[next];
+  $("next-title").innerHTML = icon("clock", 15) + (next ? `Next check at D${DAYS[next]}` : "Sample size");
+  $("next-bar").style.width = `${count / 5}%`;
+  $("next-note").textContent = next === 0 ? `${count} of 500 users at D7. The whole segment has fewer than 500 users.`
+    : `${count} of 500 users.${segment === "dune" ? ` They average ${number(d.observed[next])} against a forecast of ${number(d.v2[next])}.` : ""}`;
+}
+
+/* Curves */
+let scale;
+
+function renderChart(animate) {
+  const d = DATA[state.segment], box = $("chart"), width = box.clientWidth, height = 286;
+  const pad = { left: 42, right: 64, top: 8, bottom: 26 };
+  const values = [0, ...VERSIONS.flatMap((v) => d[v]), ...Object.values(d.external).flat(),
+    ...(state.range ? d.range.flat() : []), ...(state.observed ? d.observed.filter((_, i) => !supported(state.segment, i)) : [])].filter((v) => v !== null);
+  const spread = (Math.max(...values) - Math.min(...values)) / 5 || 1, power = 10 ** Math.floor(Math.log10(spread));
+  const step = [1, 2, 5, 10].map((n) => n * power).find((n) => n >= spread);
+  const low = Math.floor(Math.min(...values) / step) * step, high = Math.ceil(Math.max(...values) / step) * step || step;
+  const x = (i) => pad.left + (DAYS[i] - 7) / 353 * (width - pad.left - pad.right);
+  const y = (value) => pad.top + (high - value) / (high - low) * (height - pad.top - pad.bottom);
+  scale = { x, y, width, bottom: height - pad.bottom };
+
+  let axes = "", lines = "";
+  for (let tick = low; tick <= high + step / 1e6; tick += step) {
+    axes += `<line x1="${pad.left}" x2="${width - pad.right}" y1="${y(tick)}" y2="${y(tick)}" stroke="var(--${Math.abs(tick) < step / 1e6 ? "axis" : "line"})"/>
+      <text x="${pad.left - 7}" y="${y(tick) + 4}" text-anchor="end" font-size="11" fill="var(--sub)">${number(tick, step < 1 ? 1 : 0)}</text>`;
+  }
+  DAYS.map((day, i) => [day, i]).filter(([day]) => day === 7 || day % (width > 480 ? 30 : 60) === 0).forEach(([day, i]) => {
+    axes += `<text x="${x(i)}" y="${height - 8}" text-anchor="middle" font-size="11" fill="var(--sub)">D${day}</text>`;
+  });
+
+  if (state.range && d.range.length) {
+    const top = d.range.map(([, max], i) => `${x(i)} ${y(max)}`), bottom = d.range.map(([min], i) => `${x(i)} ${y(min)}`).reverse();
+    lines += `<path d="M${[...top, ...bottom].join("L")}Z" fill="var(--v2)" fill-opacity=".15"/>`;
+  }
+  const line = (series, color, dash, weight, opacity) => {
+    const points = series.map((value, i) => (value === null ? null : `${x(i)} ${y(value)}`)).filter(Boolean);
+    return points.length ? `<path d="M${points.join("L")}" fill="none" stroke="var(--${color})" stroke-width="${weight}" stroke-dasharray="${dash}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}"/>` : "";
+  };
+  const dashes = { v1: "1 6", v2: "none", v3: "11 6" }, labels = [];
+  ["v3", "v1", "v2"].filter((v) => v !== state.version).concat(state.version).forEach((v) => {
+    lines += line(d[v], v, dashes[v], v === state.version ? 3.2 : 2.3, v === state.version ? 1 : .75);
+  });
+  const lastIndex = (series) => series.reduce((last, value, i) => (value === null ? last : i), -1);
+  Object.entries(d.external).forEach(([market, series]) => {
+    lines += line(series, "external", "4 5", 1.8, 1);
+    const i = lastIndex(series);
+    labels.push({ i, y: y(series[i]), text: `Market ${market}` });
+  });
+  VERSIONS.forEach((v) => {
+    const i = lastIndex(d[v]);
+    if (i < 0) return;
+    const same = labels.find((label) => label.i === i && Math.abs(label.y - y(d[v][i])) < 3);
+    if (same) same.text += ` = ${v.toUpperCase()}`;
+    else labels.push({ i, y: y(d[v][i]), text: v.toUpperCase(), rising: d[v][i] > d[v][i - 1] });
+  });
+  labels.sort((a, b) => a.y - b.y).forEach((label, k) => {
+    const previous = labels[k - 1], inside = label.i < LAST;
+    if (previous && previous.i === label.i && label.y - previous.y < 14) label.y = previous.y + 14;
+    lines += `<text x="${x(label.i) + (inside ? -9 : 8)}" y="${label.y + (inside && label.rising ? -9 : 4)}" text-anchor="${inside ? "end" : "start"}" font-size="11.5" font-weight="600" fill="var(--ink)">${label.text}</text>`;
+  });
+  if (state.observed) {
+    d.observed.forEach((value, i) => {
+      if (value !== null && !supported(state.segment, i)) lines += `<circle cx="${x(i)}" cy="${y(value)}" r="4.5" fill="var(--card)" stroke="var(--external)" stroke-width="2"/>`;
+    });
+  }
+  if (!labels.length) lines += `<text x="${(pad.left + width - pad.right) / 2}" y="${height / 2 - 20}" text-anchor="middle" font-size="13" fill="var(--sub)">No market reaches 500 users</text>`;
+
+  box.innerHTML = `<svg width="${width}" height="${height}" role="img" aria-label="VTD per user for ${state.segment}. At D360, ${VERSIONS.map((v) => `${v.toUpperCase()} ${describe(v, state.segment, LAST)[0]}`).join(", ")}.">
+    <g>${axes}</g><g class="${animate ? "fade" : ""}">${lines}</g><g id="cursor"></g>
+    <rect id="hit" x="${pad.left - 8}" y="0" width="${width - pad.left - pad.right + 16}" height="${scale.bottom}" fill="transparent"/></svg>`;
+  $("hit").onpointermove = $("hit").onpointerdown = (event) => {
+    const px = event.clientX - box.getBoundingClientRect().left;
+    const nearest = DAYS.reduce((best, _, i) => (Math.abs(x(i) - px) < Math.abs(x(best) - px) ? i : best), 0);
+    if (nearest === state.day) return;
+    state.day = nearest;
+    unpin();
+    renderCursor();
+    renderMap();
+    bindHelp();
+  };
+
+  $("chart-title").innerHTML = `<span class="segment">${state.segment}</span>VTD per user by version`;
+  $("toggle-range").hidden = !d.range.length;
+  $("chart-legend").innerHTML = (state.range && d.range.length ? '<span><i class="swatch" style="background: color-mix(in srgb, var(--v2) 20%, var(--card))"></i>Range of V2 values when any one user is omitted. Not a confidence interval.</span>' : "")
+    + (state.observed ? '<span><i class="swatch" style="border: 2px solid var(--external); border-radius: 50%"></i>Observed C mean with fewer than 500 users</span>' : "");
+}
+
+function renderCursor() {
+  const d = DATA[state.segment], i = state.day, x = scale.x(i), refs = external(state.segment, i);
+  const mark = (value, color, radius) => `<circle cx="${x}" cy="${scale.y(value)}" r="${radius}" fill="var(--${color})" stroke="var(--card)" stroke-width="2"/>`;
+  $("cursor").innerHTML = `<line x1="${x}" x2="${x}" y1="0" y2="${scale.bottom}" stroke="var(--sub)"/>`
+    + refs.map(([, value]) => mark(value, "external", 5)).join("")
+    + ["v3", "v1", "v2"].filter((v) => d[v][i] !== null).map((v) => mark(d[v][i], v, v === "v3" ? 6.5 : 5)).join("");
+
+  const items = [["Day", `D${DAYS[i]}`],
+    ...VERSIONS.filter((v) => v !== "v3" || !refs.length).map((v) => [dot(v) + v.toUpperCase(), d[v][i] === null ? "Blank" : number(d[v][i])]),
+    ...refs.map(([market, value]) => [`${dot("external")}Market ${market}`, number(value)]),
+    ["Users", d.users[i].toLocaleString("en-US")]];
+  if (state.range && d.range[i]) items.push(["Omit one user", d.range[i].map((value) => number(value)).join(" to ")]);
+  const readout = $("readout");
+  readout.innerHTML = items.map(([label, value]) => `<div>${label}<b>${value}</b></div>`).join("");
+  readout.style.left = `${Math.max(0, Math.min(scale.width - readout.offsetWidth, x - readout.offsetWidth / 2))}px`;
+}
+
+/* D360 comparison */
+function renderGaps() {
+  const x = (value) => `${(value + 58) / 150 * 100}%`;
+  $("gaps").innerHTML = LOCAL.map((segment) => {
+    const [v1, v2, v3] = VERSIONS.map((v) => DATA[segment][v][LAST]);
+    const mark = (value, version, radius) => `<circle cx="${x(value)}" cy="30" r="${radius}" fill="var(--${version})" stroke="var(--card)" stroke-width="2"/>`;
+    const label = (value, y, text) => `<text x="${x(value)}" y="${y}" text-anchor="middle" font-size="11.5" fill="var(--ink)">${text} ${number(value)}</text>`;
+    return `<button class="gap" data-segment="${segment}" aria-pressed="${segment === state.segment}">
+      <span><span class="gap-name">${segment}</span><span class="muted">V2 ${v2 === null ? "blank" : number(v2)}</span></span>
+      <svg width="100%" height="60" aria-hidden="true">
+        <line x1="${x(0)}" x2="${x(0)}" y1="4" y2="56" stroke="var(--axis)" stroke-dasharray="2 3"/>
+        <line x1="${x(v3)}" x2="${x(v1)}" y1="30" y2="30" stroke="var(--axis)" stroke-width="3"/>
+        ${mark(v3, "v3", 7)}${mark(v1, "v1", 7)}${v2 === null ? "" : mark(v2, "v2", 4)}
+        ${label(v1, 16, "V1")}${label(v3, 52, v2 === null ? "V3" : "V2, V3")}
+      </svg>
+      <b><span class="muted">Gap</span>${number(Number(v1.toFixed(2)) - Number(v3.toFixed(2)))}</b></button>`;
+  }).join("");
+  all(".gap").forEach((button) => {
+    button.onclick = () => { Object.assign(state, { segment: button.dataset.segment, day: LAST }); unpin(); render(true); };
+  });
+}
+
+function render(animate) {
+  all(".version").forEach((button) => button.setAttribute("aria-pressed", button.dataset.version === state.version));
+  renderMap();
+  renderDecision();
+  renderChart(animate);
+  renderCursor();
+  renderGaps();
+  bindHelp();
+}
+
+$("gap-title").innerHTML = `${icon("flag", 18)}How far apart are V1 and V3 at D360?`;
+$("toggle-range").innerHTML = `${icon("user", 14)}Omit one user`;
+$("toggle-observed").innerHTML = `${icon("ring", 14)}Observed below 500 users`;
+[["toggle-range", "range"], ["toggle-observed", "observed"]].forEach(([id, key]) => {
+  $(id).onclick = () => {
+    state[key] = !state[key];
+    $(id).setAttribute("aria-pressed", state[key]);
+    renderChart(true);
+    renderCursor();
+  };
+});
+addEventListener("keydown", (event) => { if (event.key === "Escape") unpin(); });
+addEventListener("click", (event) => { if (state.pinned && !event.target.closest(".cell, #tip")) unpin(); });
+
+buildVersions();
+buildMap();
+render(true);
+new ResizeObserver(() => {
+  if ($("chart").clientWidth === scale.width) return;
+  unpin();
+  renderChart();
+  renderCursor();
+}).observe($("chart"));
+</script>
+</body>
+</html>
